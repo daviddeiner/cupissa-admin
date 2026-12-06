@@ -135,8 +135,9 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
                 }
                 const { data } = await supabaseClient.auth.getSession();
                 const session = data?.session;
-                const allowedEmail = String(window.CUPISSA_ADMIN_EMAIL || '').toLowerCase();
-                if (session?.user?.email?.toLowerCase() === allowedEmail) {
+                const permission = session ? await supabaseClient.rpc('is_cupissa_admin') : null;
+                if (permission?.error) throw permission.error;
+                if (session && permission?.data === true) {
                     localStorage.setItem('cupissa_admin_logged', 'true');
                     document.getElementById('admin-login-screen').classList.add('hidden');
                     fetchAdminData();
@@ -193,7 +194,6 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
             const email = document.getElementById('admin-user-email').value.trim();
             const pass = document.getElementById('admin-user-pass').value;
             const errorBox = document.getElementById('admin-login-error');
-            const allowedEmail = String(window.CUPISSA_ADMIN_EMAIL || '').toLowerCase();
             const submitButton = e.target.querySelector('button[type="submit"]');
             if (submitButton) { submitButton.disabled = true; submitButton.querySelector('span').textContent = 'Verificando...'; }
             errorBox.classList.add('hidden');
@@ -204,7 +204,8 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
                 }
                 const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password:pass });
                 if (error) throw error;
-                if (String(data?.user?.email || '').toLowerCase() !== allowedEmail) {
+                const permission = await supabaseClient.rpc('is_cupissa_admin');
+                if (permission.error || permission.data !== true) {
                     await supabaseClient.auth.signOut();
                     throw new Error('Este usuario no tiene permiso para administrar CUPISSA.');
                 }

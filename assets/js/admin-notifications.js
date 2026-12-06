@@ -10,15 +10,15 @@
       });
       return previousSwitch?.(tab);
     }
-    // Dejar que la navegación existente cierre Vistas y restaure su estado.
+    // Dejar que la navegación existente restaure su estado.
     // Ocultar el contenedor de Clientes, nunca sus subpestañas interiores.
     previousSwitch?.('clientes');
     const other = ['tab-section-clientes',
       'tab-section-catalogo','tab-section-web-pedidos','tab-section-alquileres',
-      'tab-section-domicilios','tab-section-vistas'];
+      'tab-section-domicilios'];
     other.forEach(id => document.getElementById(id)?.classList.add('hidden'));
     document.getElementById('tab-section-notificaciones')?.classList.remove('hidden');
-    ['creditos','catalogo','web-pedidos','alquileres','domicilios','vistas'].forEach(key => {
+    ['creditos','catalogo','web-pedidos','alquileres','domicilios'].forEach(key => {
       ['','-mob'].forEach(suffix => document.getElementById(`tab-btn-${key}${suffix}`)?.classList.remove('bg-pink-50','fuchsia-text'));
     });
     ['tab-btn-notificaciones','tab-btn-notificaciones-mob'].forEach(id =>

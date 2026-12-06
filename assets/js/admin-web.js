@@ -502,45 +502,13 @@
       if (!linkedClient) legacyClientId = null;
     }
 
-    // Si la ficha no tiene un ID válido, relaciona por teléfono anterior y, si hace falta, por cédula anterior.
-    if (!legacyClientId) {
-      const phoneDigits = String(webClient._previousPhone || webClient.telefono || '').replace(/\D/g, '');
-      if (phoneDigits) {
-        const { data, error } = await db.from('clientes')
-          .select('id, telefono, password');
-        if (error) throw new Error(`No se pudo localizar el registro en clientes: ${error.message}`);
-        const normalizePhone = value => {
-          const digits = String(value || '').replace(/\D/g, '');
-          return digits.length > 10 ? digits.slice(-10) : digits;
-        };
-        const wantedPhone = normalizePhone(phoneDigits);
-        const matches = (data || []).filter(row => normalizePhone(row.telefono) === wantedPhone);
-        if (matches.length === 1) legacyClientId = matches[0].id;
-        else if (matches.length > 1 && (webClient._previousCedula || webClient.cedula)) {
-          const oldCedula = String(webClient._previousCedula || webClient.cedula);
-          const byOldIdentifier = matches.filter(row => String(row.password || '') === oldCedula);
-          if (byOldIdentifier.length === 1) legacyClientId = byOldIdentifier[0].id;
-          else throw new Error('Hay varios registros en clientes con ese teléfono. Se necesita el vínculo cliente_id en clientes_web para identificar cuál actualizar.');
-        } else if (matches.length > 1) {
-          throw new Error('Hay varios registros en clientes con ese teléfono. Se necesita el vínculo cliente_id en clientes_web para identificar cuál actualizar.');
-        }
-      }
+    if (!legacyClientId && webClient.correo) {
+      const {data,error}=await db.from('clientes').select('id,correo').ilike('correo',String(webClient.correo).trim()).limit(2);
+      if(error) throw error;
+      const matches=(data||[]).filter(row=>String(row.correo||'').trim().toLowerCase()===String(webClient.correo).trim().toLowerCase());
+      if(matches.length===1) legacyClientId=matches[0].id;
+      else if(matches.length>1) throw new Error('Hay más de un cliente con este correo.');
     }
-
-    // En los registros históricos, clientes.password se utilizaba también para
-    // guardar la cédula. Se admite esa relación como respaldo si no hay teléfono.
-    const previousCedula = webClient._previousCedula || webClient.cedula;
-    if (!legacyClientId && previousCedula) {
-      const { data, error } = await db.from('clientes')
-        .select('id')
-        .eq('password', String(previousCedula).trim())
-        .limit(3);
-      if (error) throw new Error(`No se pudo localizar el registro por cédula en clientes: ${error.message}`);
-      const matches = data || [];
-      if (matches.length === 1) legacyClientId = matches[0].id;
-      else if (matches.length > 1) throw new Error('La cédula coincide con varios registros en clientes. Verifica el vínculo cliente_id.');
-    }
-
     if (!legacyClientId) {
       throw new Error('No se encontró el registro correspondiente en la tabla clientes. Verifica que el teléfono coincida o que clientes_web tenga el campo cliente_id relacionado con clientes.id.');
     }
@@ -593,8 +561,8 @@
       if (emailChanged) {
         if (!payload.correo) throw new Error('El correo no puede quedar vacío.');
         const { data: sessionData, error: sessionError } = await db.auth.getSession();
-        const allowedEmail = String(window.CUPISSA_ADMIN_EMAIL || '').toLowerCase();
-        if (sessionError || String(sessionData?.session?.user?.email || '').toLowerCase() !== allowedEmail) {
+        const permission = sessionData?.session ? await db.rpc('is_cupissa_admin') : null;
+        if (sessionError || permission?.error || permission?.data !== true) {
           throw new Error('Inicia sesión con la cuenta de administración para cambiar el correo de acceso.');
         }
       }
@@ -1035,24 +1003,16 @@
     const email = $('web-new-client-email')?.value?.trim().toLowerCase() || '';
     const note = $('web-new-client-duplicate-note');
     if (!note || !phone && !email) { webOrderCustomerCheck = {pending:false,blocked:false}; return; }
-    const local = webClients.find(c =>
-      (phone.replace(/\D/g,'').slice(-10).length >= 7 && normalizedPhone(c.telefono) === phone.replace(/\D/g,'').slice(-10)) ||
-      (email && String(c.correo || '').trim().toLowerCase() === email));
     webOrderCustomerCheck = {pending:true,blocked:true};
     note.textContent = 'Verificando datos del cliente…'; note.hidden = false;
     try {
-      let found = local ? {client:local} : null;
-      if (!found) {
-        const {data,error} = await db.functions.invoke('cupissa-emails', {
-          body:{action:'admin_lookup_customer', email, phone}
-        });
-        if (error) throw error;
-        if (data?.ok !== true) throw new Error(data?.error || 'No se completó la verificación.');
-        found = data.found ? data : null;
-      }
+      const {data,error} = await db.rpc('cupissa_admin_buscar_cliente_pedido', {p_correo:email,p_telefono:phone});
+      if (error) throw error;
+      const found = data?.found ? data : null;
       // Descartar respuestas de campos que ya cambiaron.
       if (email !== ($('web-new-client-email')?.value?.trim().toLowerCase() || '') || phone !== ($('web-new-client-phone')?.value?.trim() || '')) return;
       webOrderCustomerCheck = {pending:false,blocked:!!found};
+      if(found?.conflicto){note.textContent = found.mensaje || "Correo y teléfono pertenecen a clientes distintos. Revisa los datos.";return;}
       const match = found?.client;
       if (match) {
         note.textContent = 'Este correo o teléfono ya pertenece a ' + clientName(match) + '. Se seleccionó su ficha existente.';
@@ -1060,11 +1020,13 @@
         if (!existing) { webClients.unshift(match); existing = match; }
         selectOrderClient('web:' + existing.id);
       } else if (found?.authOnly) {
-        note.textContent = 'Este correo ya está registrado en Authentication. No se permite duplicarlo: vincula primero la cuenta a clientes_web.';
+        webOrderCustomerCheck = {pending:false,blocked:false};
+        note.textContent = 'El correo ya tiene una cuenta de acceso; se guardará su ficha sin crear otra cuenta.';
       } else {
         note.textContent = 'No existe un cliente con estos datos. Puedes continuar.';
       }
     } catch (error) {
+      if (email !== ($('web-new-client-email')?.value?.trim().toLowerCase() || '') || phone !== ($('web-new-client-phone')?.value?.trim() || '')) return;
       webOrderCustomerCheck = {pending:false,blocked:true};
       note.textContent = 'No se pudo verificar si el cliente ya existe: ' + (error.message || error);
     }
@@ -1151,7 +1113,7 @@
     event.preventDefault();
     const button = $('web-order-save'); button.disabled = true; button.textContent = 'Guardando...';
     try {
-      const customerChoice = $('web-order-client').value;
+      let customerChoice = $('web-order-client').value;
       let client = null;
       let clientId = null;
       let newlyCreatedClient = false;
@@ -1165,7 +1127,7 @@
           apellidos:$('web-new-client-apellidos').value.trim(),
           cedula:$('web-new-client-cedula').value.trim() || null,
           telefono:$('web-new-client-phone').value.trim(),
-          correo:$('web-new-client-email').value.trim(),
+          correo:$('web-new-client-email').value.trim().toLowerCase(),
           direccion:$('web-new-client-address').value.trim(),
           barrio:$('web-new-client-neighborhood').value.trim(),
           ciudad:$('web-new-client-city').value.trim()
@@ -1198,9 +1160,6 @@
             };
             const tableName = await resolveWebClientsTable();
             let created = await db.from(tableName).insert([{ ...creditPayload, cliente_id:credit.id }]).select('*').single();
-            if (created.error && /cliente_id|column/i.test(created.error.message || '')) {
-              created = await db.from(tableName).insert([creditPayload]).select('*').single();
-            }
             if (created.error) throw created.error;
             client = created.data;
             newlyCreatedClient = true;
@@ -1344,7 +1303,7 @@
           throw new Error(detail);
         }
         if (emailResult?.error) throw new Error(emailResult.detail || emailResult.error);
-        if (emailResult?.ok === false) throw new Error(emailResult.error || 'No se confirmó el envío.');
+        if (emailResult?.ok !== true) throw new Error(emailResult.error || 'No se confirmó el envío.');
         if (emailResult?.result?.skipped) throw new Error(emailResult.result.reason || 'El envío fue omitido.');
         if (emailResult?.result?.ok === false) throw new Error(emailResult.result.error || 'El proveedor no confirmó el envío.');
       } catch (emailError) {

@@ -4,7 +4,7 @@
   const themeKey = 'cupissa_admin_theme';
   const tabKey = 'cupissa_admin_last_tab';
   const subtabKey = 'cupissa_admin_last_client_subtab';
-  const tabs = new Set(['clientes','catalogo','web-pedidos','alquileres','domicilios','vistas','notificaciones']);
+  const tabs = new Set(['clientes','catalogo','web-pedidos','alquileres','domicilios','notificaciones']);
   const $ = id => document.getElementById(id);
   // Capturar ANTES de DOMContentLoaded: otros módulos llaman switchTab('clientes')
   // durante su inicio y de otro modo sobrescriben la pestaña anterior.
@@ -31,7 +31,7 @@
   const underlyingSwitch = window.switchTab;
   function syncNavigation(tab) {
     const active = tab === 'creditos' || tab === 'web-clientes' ? 'clientes' : tab;
-    const mapped = { clientes:'creditos', catalogo:'catalogo', 'web-pedidos':'web-pedidos', alquileres:'alquileres', domicilios:'domicilios', vistas:'vistas', notificaciones:'notificaciones' };
+    const mapped = { clientes:'creditos', catalogo:'catalogo', 'web-pedidos':'web-pedidos', alquileres:'alquileres', domicilios:'domicilios', notificaciones:'notificaciones' };
     Object.entries(mapped).forEach(([section, key]) => {
       ['', '-mob'].forEach(suffix => {
         const button = $(`tab-btn-${key}${suffix}`);

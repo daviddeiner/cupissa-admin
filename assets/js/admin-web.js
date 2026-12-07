@@ -1312,7 +1312,7 @@
         mailWarning = ` El pedido quedó registrado, pero el servidor no confirmó la entrega del correo: ${reason}. Esto no significa que el cliente no exista. No vuelvas a registrar el pedido.`;
       }
       closeAdminWebModal(); await loadWebOrders(); await loadWebClients();
-      alert((mailWarning ? 'Pedido guardado.' + mailWarning : 'Pedido registrado y correo de confirmación enviado correctamente.') + authInviteWarning);
+      alert((mailWarning ? 'Pedido guardado.' + mailWarning : 'Pedido registrado. Correo de confirmación guardado para envío automático.') + authInviteWarning);
     } catch (error) {
       console.error('Error creando pedido web:',error);
       alert(error?.message || 'No fue posible guardar el pedido.');

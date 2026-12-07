@@ -143,6 +143,7 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
                     fetchAdminData();
                     fetchProductsData();
                     if (typeof loadWebAdminData === 'function') loadWebAdminData();
+                    window.cupissaAdminOperationalReady?.();
                 } else {
                     localStorage.removeItem('cupissa_admin_logged');
                 }
@@ -214,6 +215,7 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
                 fetchAdminData();
                 fetchProductsData();
                 if (typeof loadWebAdminData === 'function') loadWebAdminData();
+                    window.cupissaAdminOperationalReady?.();
             } catch (error) {
                 console.error('Error de autenticación administrativa:', error);
                 let message = error?.message || 'Usuario o contraseña incorrectos.';
@@ -229,6 +231,7 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
         }
 
         async function handleAdminLogout() {
+            try { await window.cupissaAdminOperationalLogout?.(); } catch (_) {}
             try { if (supabaseClient) await supabaseClient.auth.signOut(); } catch (error) { console.warn('No fue posible cerrar la sesión remota:', error); }
             localStorage.removeItem('cupissa_admin_logged');
             navigator.serviceWorker?.controller?.postMessage({type:'CUPISSA_ADMIN_LOGOUT'});

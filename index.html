@@ -129,11 +129,11 @@
                 <div class="flex items-center gap-5">
                     <div class="flex flex-col items-start gap-1.5">
                         <img src="logo.png" alt="CUPISSA" class="h-10 sm:h-11 w-auto object-contain">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                         <button id="install-admin-app" type="button" class="admin-install-button">
                             <i class="fa-solid fa-download"></i><span>Descargar aplicación</span>
                         </button>
-                        <button type="button" id="admin-operational-notices" class="admin-install-button" style="background:#fce7f3;color:#be185d;border:1px solid #f9a8d4;">🔔 Activar avisos</button>
+                        
                         <button id="admin-theme-toggle" type="button" class="admin-theme-toggle" aria-label="Activar modo oscuro" aria-pressed="false" title="Cambiar modo claro u oscuro"><i class="fa-solid fa-moon"></i><span>Oscuro</span></button>
                         </div>
                     </div>
@@ -155,7 +155,8 @@
                     </nav>
                 </div>
 
-                <div class="flex items-center space-x-3">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="admin-operational-notices" style="display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px;border-radius:10px;font-size:10px;font-weight:800;background:#fce7f3;color:#be185d;border:1px solid #f9a8d4;white-space:nowrap">🔔 Notificaciones</button>
                     <button onclick="handleAdminLogout()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center space-x-2">
                         <i class="fa-solid fa-right-from-bracket fuchsia-text"></i>
                         <span>Cerrar Sesión</span>
@@ -809,7 +810,7 @@
     <script src="assets/js/admin-dialogs.js?v=20261128-bf1"></script>
     <script src="assets/js/admin-rentals.js?v=20261128-bf1"></script>
     <script src="assets/js/admin-core.js?v=20261207-push"></script>
-    <script src="assets/js/admin-web.js?v=20261206-correccion"></script>
+    <script src="assets/js/admin-web.js?v=20261207-cola"></script>
     <script src="assets/js/admin-enhancements.js?v=20261128-bf1"></script>
     <script src="assets/js/admin-notifications.js?v=20261206-correccion"></script>
     <script src="assets/js/admin-navigation.js?v=20261128-bf1"></script>
@@ -819,7 +820,7 @@
     
 
 
-    <script src="assets/js/operational-push.js?v=20261207"></script>
+    <script src="assets/js/operational-push.js?v=20261207-v2"></script>
     <script src="assets/js/admin-operational.js?v=20261207"></script>
     <script src="assets/js/security-console-notice.js?v=20261128-bf1"></script>
     <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(()=>{}),{once:true});</script>

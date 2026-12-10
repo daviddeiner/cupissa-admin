@@ -295,17 +295,15 @@
             <section id="featured-season-admin-panel" class="bg-white rounded-3xl shadow-sm border-2 border-pink-200 p-5 sm:p-6 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h3 class="font-black text-slate-900 text-sm sm:text-base uppercase flex items-center gap-2"><i class="fa-solid fa-star text-pink-600"></i> Temporada destacada en el inicio</h3>
-                        <p class="text-xs text-slate-500 mt-1">La lista se obtiene directamente de <strong>productos.temporada</strong>. La temporada que selecciones definirá los cinco productos destacados de la página principal del catálogo.</p>
+                        <h3 class="font-black text-slate-900 text-sm sm:text-base uppercase flex items-center gap-2"><i class="fa-solid fa-star text-pink-600"></i> Temporadas destacadas en el inicio</h3>
+                        <p class="text-xs text-slate-500 mt-1">La lista se obtiene directamente de <strong>productos.temporada</strong>. Selecciona una o varias temporadas. Los productos destacados se repartirán entre las temporadas activas.</p>
                     </div>
                     <span id="featured-season-admin-current" class="shrink-0 rounded-full bg-pink-50 text-pink-700 px-3 py-1.5 text-[10px] font-black uppercase">Sin cargar</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_auto] gap-2 items-end">
                     <div>
-                        <label for="featured-season-admin-select" class="block text-[10px] font-black uppercase text-slate-500 mb-1.5">Selecciona la temporada que será destacada</label>
-                        <select id="featured-season-admin-select" class="w-full min-h-[46px] bg-white border-2 border-pink-200 rounded-xl px-4 py-3 text-sm font-black text-slate-800 focus:border-pink-500 focus:ring-2 focus:ring-pink-100" disabled>
-                            <option value="">Cargando temporadas desde productos...</option>
-                        </select>
+                        <label for="featured-season-admin-select" class="block text-[10px] font-black uppercase text-slate-500 mb-1.5">Selecciona las temporadas destacadas</label>
+                        <fieldset id="featured-season-admin-select" class="w-full max-h-56 overflow-y-auto bg-white border-2 border-pink-200 rounded-xl px-4 py-3 space-y-2" disabled><legend class="sr-only">Temporadas destacadas</legend><p>Cargando temporadas...</p></fieldset>
                     </div>
                     <button id="featured-season-save-button" type="button" onclick="saveFeaturedSeasonFromAdmin()" class="min-h-[46px] px-5 py-3 rounded-xl fuchsia-btn text-xs font-black shadow-sm disabled:opacity-50" disabled><i class="fa-solid fa-check mr-1.5"></i>Guardar selección</button>
                     <button type="button" onclick="loadFeaturedSeasonAdmin()" class="min-h-[46px] px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black"><i class="fa-solid fa-rotate mr-1.5"></i>Actualizar lista</button>
@@ -809,7 +807,7 @@
     <script src="assets/js/00-config.js?v=20261128-bf1"></script>
     <script src="assets/js/admin-dialogs.js?v=20261128-bf1"></script>
     <script src="assets/js/admin-rentals.js?v=20261128-bf1"></script>
-    <script src="assets/js/admin-core.js?v=20261207-push"></script>
+    <script src="assets/js/admin-core.js?v=20261210-temporadas"></script>
     <script src="assets/js/admin-web.js?v=20261207-cola"></script>
     <script src="assets/js/admin-enhancements.js?v=20261128-bf1"></script>
     <script src="assets/js/admin-notifications.js?v=20261206-correccion"></script>

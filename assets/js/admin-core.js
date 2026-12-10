@@ -1075,100 +1075,46 @@ const SUPABASE_URL = window.CUPISSA_SUPABASE_URL || '';
             const status = document.getElementById('featured-season-admin-status');
             const current = document.getElementById('featured-season-admin-current');
             const saveButton = document.getElementById('featured-season-save-button');
-            if (!select || !status) return;
-
-            select.disabled = true;
-            if (saveButton) saveButton.disabled = true;
-            select.innerHTML = '<option value="">Cargando temporadas desde productos...</option>';
-            status.textContent = 'Consultando los valores existentes de productos.temporadas...';
-
+            if (!select || !status || !saveButton) return;
+            select.disabled = true; saveButton.disabled = true;
+            select.textContent = 'Cargando temporadas...';
             try {
-                // fetchProductsData ya trae productos en páginas de 30 ordenadas;
-                // reutilizar esos mismos datos evita una segunda descarga masiva.
-                const rows = Array.isArray(allProducts) ? allProducts : [];
-                const seasonValues = [];
-                rows.forEach(row => {
-                    const values = normalizeProductMultiValues(row.temporadas, row.temporada);
-                    values.forEach(value => seasonValues.push(String(value).trim().toUpperCase()));
-                });
-                const seasons = [...new Set(seasonValues.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-
-                const { data: setting, error: settingError } = await supabaseClient
-                    .from('configuracion_destacados_web')
-                    .select('temporada_destacada')
-                    .eq('id', 1)
-                    .maybeSingle();
-                if (settingError) throw settingError;
-
-                const selected = String(setting?.temporada_destacada || '').trim().toUpperCase();
-                select.innerHTML = '';
-
-                const noneOption = document.createElement('option');
-                noneOption.value = '';
-                noneOption.textContent = 'NO MOSTRAR DESTACADOS';
-                select.appendChild(noneOption);
-
-                seasons.forEach(season => {
-                    const option = document.createElement('option');
-                    option.value = season;
-                    option.textContent = season;
-                    select.appendChild(option);
-                });
-
-                select.value = seasons.includes(selected) ? selected : '';
-                select.disabled = seasons.length === 0;
-                if (saveButton) saveButton.disabled = seasons.length === 0 && !selected;
-
-                if (current) {
-                    current.textContent = selected && seasons.includes(selected)
-                        ? `ACTIVA: ${selected}`
-                        : 'SIN TEMPORADA ACTIVA';
+                const {data:setting,error} = await supabaseClient.from('configuracion_destacados_web')
+                    .select('temporada_destacada,temporadas_destacadas').eq('id',1).maybeSingle();
+                if(error) throw error;
+                const selected = [...new Set((Array.isArray(setting?.temporadas_destacadas) ? setting.temporadas_destacadas : [setting?.temporada_destacada]).map(v=>String(v||'').trim().toUpperCase()).filter(Boolean))];
+                const seasons = [...new Set([...(Array.isArray(allProducts)?allProducts:[]).flatMap(row=>normalizeProductMultiValues(row.temporadas,row.temporada)).map(v=>String(v||'').trim().toUpperCase()).filter(Boolean),...selected])].sort((a,b)=>a.localeCompare(b,'es'));
+                select.replaceChildren();
+                for(const season of seasons){
+                    const label=document.createElement('label'); label.className='flex items-center gap-3 cursor-pointer text-sm font-bold py-1';
+                    const input=document.createElement('input'); input.type='checkbox'; input.value=season; input.checked=selected.includes(season); input.className='w-5 h-5 accent-pink-600';
+                    label.append(input,document.createTextNode(season)); select.append(label);
                 }
-
-                status.textContent = seasons.length
-                    ? `${seasons.length} temporada(s) encontrada(s) en productos.temporadas. Selecciona una y pulsa “Guardar selección”.`
-                    : 'No hay temporadas asignadas a los productos.';
-            } catch (error) {
-                console.error('No fue posible cargar las temporadas destacadas:', error);
-                select.innerHTML = '<option value="">No se pudieron cargar las temporadas</option>';
-                select.disabled = true;
-                if (saveButton) saveButton.disabled = true;
-                if (current) current.textContent = 'REVISAR CONFIGURACIÓN';
-                status.textContent = `No se pudo leer la temporada destacada. Ejecuta el SQL de configuración y verifica el acceso a productos.temporada. ${error?.message || ''}`;
+                if(!seasons.length) select.textContent='No hay temporadas disponibles.';
+                select.disabled=false; saveButton.disabled=false;
+                if(current) current.textContent=selected.length?`ACTIVAS: ${selected.join(' · ')}`:'SIN TEMPORADA ACTIVA';
+                status.textContent='Marca todas las temporadas que quieras destacar y guarda. Desmarca todas para desactivar los destacados.';
+            }catch(error){
+                select.textContent='No se pudieron cargar las temporadas.';
+                if(current) current.textContent='REVISAR CONFIGURACIÓN';
+                status.textContent=`Ejecuta el SQL de temporadas múltiples. ${error?.message||''}`;
             }
         }
-
-        async function saveFeaturedSeasonFromAdmin() {
-            const select = document.getElementById('featured-season-admin-select');
-            const status = document.getElementById('featured-season-admin-status');
-            const current = document.getElementById('featured-season-admin-current');
-            const saveButton = document.getElementById('featured-season-save-button');
-            if (!select || !status || !saveButton) return;
-
-            const season = String(select.value || '').trim().toUpperCase();
-            saveButton.disabled = true;
-            status.textContent = 'Guardando la temporada destacada...';
-
-            try {
-                const { error } = await supabaseClient
-                    .from('configuracion_destacados_web')
-                    .upsert({
-                        id: 1,
-                        temporada_destacada: season || null,
-                        updated_at: new Date().toISOString()
-                    }, { onConflict: 'id' });
-                if (error) throw error;
-
-                if (current) current.textContent = season ? `ACTIVA: ${season}` : 'SIN TEMPORADA ACTIVA';
-                status.textContent = season
-                    ? `Guardado. La página de clientes mostrará cinco productos de ${season} en DESTACADOS DE LA TEMPORADA.`
-                    : 'Guardado. Los destacados de temporada quedaron desactivados.';
-            } catch (error) {
-                console.error('No fue posible guardar la temporada destacada:', error);
-                status.textContent = `No se pudo guardar la selección. ${error?.message || ''}`;
-            } finally {
-                saveButton.disabled = false;
-            }
+        async function saveFeaturedSeasonFromAdmin(){
+            const select=document.getElementById('featured-season-admin-select');
+            const status=document.getElementById('featured-season-admin-status');
+            const current=document.getElementById('featured-season-admin-current');
+            const saveButton=document.getElementById('featured-season-save-button');
+            if(!select||!status||!saveButton||select.disabled)return;
+            const seasons=[...select.querySelectorAll('input:checked')].map(input=>input.value);
+            saveButton.disabled=true; select.disabled=true; status.textContent='Guardando temporadas...';
+            try{
+                const {error}=await supabaseClient.from('configuracion_destacados_web').upsert({id:1,temporada_destacada:seasons[0]||null,temporadas_destacadas:seasons,updated_at:new Date().toISOString()},{onConflict:'id'});
+                if(error)throw error;
+                if(current)current.textContent=seasons.length?`ACTIVAS: ${seasons.join(' · ')}`:'SIN TEMPORADA ACTIVA';
+                status.textContent=seasons.length?'Temporadas guardadas correctamente.':'Destacados desactivados.';
+            }catch(error){status.textContent=`No se pudo guardar. ${error?.message||''}`;}
+            finally{saveButton.disabled=false;select.disabled=false;}
         }
 
         function renderProductsTable() {
